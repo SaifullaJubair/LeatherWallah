@@ -54,9 +54,20 @@ export const sendOrderToSteadfastService = async (
     order.delivery_name || order.customer_id?.user_name || "Customer";
   const recipientPhone = order.delivery_phone || order.customer_phone;
   const altPhone = order.delivery_alt_phone || "";
-  const recipientAddress =
-    order.delivery_address ||
-    `${order.billing_address}, ${order.billing_city}, ${order.billing_state}, ${order.billing_country}`;
+  // An admin-typed address is often just the house/road line, so the area, city
+  // and division are added for Steadfast, which routes on this text alone.
+  const recipientAddress = order.delivery_address
+    ? [
+        ...new Set(
+          [
+            order.delivery_address,
+            order.geo_upazila_name,
+            order.geo_district_name,
+            order.geo_division_name,
+          ].filter(Boolean),
+        ),
+      ].join(", ")
+    : `${order.billing_address}, ${order.billing_city}, ${order.billing_state}, ${order.billing_country}`;
   const note = order.delivery_note || "";
 
   const payload: any = {

@@ -257,6 +257,7 @@ export const getPathaoOrderServices = async (
 // Get A Order Details With Order Products
 export const getAOrderWithOrderProductsServices = async (
   order_id: any,
+  { includeInternalNote = false } = {},
 ): Promise<{ order: IOrderInterface; order_products: any[] } | null> => {
   const order = await OrderModel.findOne({ _id: order_id }).populate([
     {
@@ -318,10 +319,10 @@ export const getAOrderWithOrderProductsServices = async (
 
   // Order Unification Phase A — this GET is public (`/:order_id`, used by the
   // invoice + success page with no auth). Strip the admin-only internal_note so
-  // it never reaches a storefront customer. The admin order-detail page reads
-  // internal_note from the dashboard list endpoint instead (admin-gated).
+  // it never reaches a storefront customer. Only the guarded /admin/:order_id
+  // route asks to keep it.
   const safeOrder: any = order ? (order as any).toObject?.() ?? order : order;
-  if (safeOrder) delete safeOrder.internal_note;
+  if (safeOrder && !includeInternalNote) delete safeOrder.internal_note;
 
   return { order: safeOrder, order_products: filteredOrderProducts };
 };

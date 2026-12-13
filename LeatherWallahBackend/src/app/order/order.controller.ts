@@ -26,6 +26,10 @@ import mongoose from "mongoose";
 import { sendMetaEvent } from "../metaPixel/meta.pixel.service";
 import { sendOrderSMS_GuestUnverified, sendOrderSMS_VerifiedGuest } from "../../utils/send.order.sms";
 import { recomputeOrderTotals } from "./order.recompute";
+import {
+  getDeliveryQuoteServices,
+  updateDeliveryInfoServices,
+} from "./order.delivery";
 import { resolveGeoSnapshotServices } from "../geo/geo.services";
 import {
   decrementStockForLines,
@@ -1266,46 +1270,59 @@ export const updateOrderDeliveryInfo: RequestHandler = async (
   next: NextFunction,
 ): Promise<any> => {
   try {
-    const { order_id } = req.params;
-    const {
-      delivery_name,
-      delivery_phone,
-      delivery_alt_phone,
-      delivery_address,
-      delivery_note,
-    } = req.body;
-
-    // শুধু delivery fields update করব — order_status বা অন্য কিছু না
-    const updateData: any = {};
-    if (delivery_name !== undefined) updateData.delivery_name = delivery_name;
-    if (delivery_phone !== undefined)
-      updateData.delivery_phone = delivery_phone;
-    if (delivery_alt_phone !== undefined)
-      updateData.delivery_alt_phone = delivery_alt_phone;
-    if (delivery_address !== undefined)
-      updateData.delivery_address = delivery_address;
-    if (delivery_note !== undefined) updateData.delivery_note = delivery_note;
-
-    if (Object.keys(updateData).length === 0) {
-      throw new ApiError(400, "No delivery fields provided to update");
-    }
-
-    updateData.order_updated_by = (req as any).userId;
-
-    const result = await OrderModel.updateOne(
-      { _id: order_id },
-      { $set: updateData },
-      { runValidators: true },
+    await updateDeliveryInfoServices(
+      req.params.order_id,
+      req.body,
+      (req as any).userId,
     );
-
-    if (result.matchedCount === 0) throw new ApiError(404, "Order Not Found!");
-    // if (result.modifiedCount === 0)
-    // throw new ApiError(400, "Delivery Info Update Failed!");
-
     return sendResponse(res, {
       statusCode: httpStatus.OK,
       success: true,
       message: "Delivery Info Updated Successfully!",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// GET what the delivery charge would be at a newly picked area.
+export const getDeliveryQuote: RequestHandler = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<any> => {
+  try {
+    const data = await getDeliveryQuoteServices(
+      req.params.order_id,
+      String(req.query.geo_upazila_id || ""),
+    );
+    return sendResponse(res, {
+      statusCode: httpStatus.OK,
+      success: true,
+      message: "Delivery charge calculated",
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Admin order detail — unlike the public one it keeps internal_note.
+export const getAdminOrderWithOrderProducts: RequestHandler = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<any> => {
+  try {
+    const result = await getAOrderWithOrderProductsServices(
+      req.params.order_id,
+      { includeInternalNote: true },
+    );
+    return sendResponse(res, {
+      statusCode: httpStatus.OK,
+      success: true,
+      message: "Order Found Successfully !",
+      data: result,
     });
   } catch (error) {
     next(error);

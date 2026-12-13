@@ -141,7 +141,7 @@ export interface RecomputedOrder {
  * field names don't match their semantic content. Reading the raw request
  * value sidesteps the legacy swap.
  */
-const recomputeShippingCost = (
+export const recomputeShippingCost = (
   requestData: any,
   lines: RecomputedLine[],
   settings: any,

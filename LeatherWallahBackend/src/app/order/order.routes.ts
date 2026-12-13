@@ -17,6 +17,8 @@ import {
   updateOrder,
   cancelSteadfastOrder,
   updateOrderDeliveryInfo,
+  getDeliveryQuote,
+  getAdminOrderWithOrderProducts,
   updateOrderLine,
   // S4+S5 Phase 1C — post-order opt-in email for guest checkout.
   setOrderEmail,
@@ -61,6 +63,11 @@ router
   .route("/delivery-info/:order_id")
   .patch(verifyToken("order_update"), updateOrderDeliveryInfo);
 
+// Delivery charge preview for the edit modal.
+router
+  .route("/delivery-quote/:order_id")
+  .get(verifyToken("order_update"), getDeliveryQuote);
+
 // Admin order-line edit (variation/quantity) — 2026-11-06.
 // ⚠️ /:order_id এর আগে রাখতে হবে নইলে match হয়ে যাবে
 router
@@ -77,8 +84,8 @@ router
 // ⚠️ MUST be before /:order_id route below to avoid CastError.
 router.route("/:order_id/email").patch(setOrderEmail);
 
-// Admin order detail (guarded). Same handler/data as the public /:order_id
-// below, but behind `order_show` — this is what the admin panel's order-detail
+// Admin order detail (guarded). Same data as the public /:order_id below plus
+// internal_note, behind `order_show` — this is what the admin panel's order-detail
 // / print flows hit. The public /:order_id stays open because the storefront
 // order-success + invoice pages call it while the just-placed guest has no
 // session (order_id is the bearer). Closes the admin IDOR without touching that.
@@ -86,7 +93,7 @@ router.route("/:order_id/email").patch(setOrderEmail);
 // ⚠️ MUST be before /:order_id route below to avoid CastError.
 router
   .route("/admin/:order_id")
-  .get(verifyToken("order_show"), getAOrderWithOrderProducts);
+  .get(verifyToken("order_show"), getAdminOrderWithOrderProducts);
 
 // Order details with products
 // ⚠️ এই route সবার নিচে রাখতে হবে — নইলে /steadfast, /pathao, /dashboard
