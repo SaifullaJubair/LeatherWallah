@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 
 const OfferProductPage = async ({ params }) => {
-  const id = params?.id;
+  const id = (await params)?.id;
   const data = await getOfferProducts(id);
   if (!data?.data) {
     return (

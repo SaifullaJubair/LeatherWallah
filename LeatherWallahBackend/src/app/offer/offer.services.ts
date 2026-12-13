@@ -115,6 +115,11 @@ export const findAOfferServices = async (
       "-__v -offer_image_key -offer_publisher_id -offer_updated_by -createdAt -updatedAt"
     );
 
+  // An unknown or switched-off offer.
+  if (!findOffer) {
+    throw new ApiError(404, "Offer not found!");
+  }
+
   // Ensure `offer_products` exists and is an array
   const offerProducts = findOffer?.offer_products ?? [];
   if (!Array.isArray(offerProducts)) {

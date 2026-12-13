@@ -64,7 +64,7 @@ const OfferSummary = ({
               )}
             </>
           ) : (
-            <Link href="/login">
+            <Link href="/sign-in">
               <Button className="w-full" type="button" variant="default">
                 Login for Placed Order
               </Button>

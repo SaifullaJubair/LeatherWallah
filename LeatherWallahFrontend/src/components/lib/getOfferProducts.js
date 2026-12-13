@@ -5,6 +5,9 @@ export async function getOfferProducts(id) {
     cache: "no-store",
   });
 
+  // No such offer (or a malformed id): the page shows "Offer Not Found".
+  if (res.status === 404 || res.status === 400) return null;
+
   if (!res.ok) {
     throw new Error("product data fetching error!");
   }

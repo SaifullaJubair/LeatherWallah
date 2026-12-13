@@ -6,6 +6,7 @@ import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import OfferSummary from "./OfferSummary";
 import { normalizeBdPhone } from "@/utils/phone";
+import { isValidPhoneNumber } from "react-phone-number-input";
 import useGetGeoChildren from "@/components/lib/getGeoChildren";
 import useGetAllDistricts from "@/components/lib/getAllDistricts";
 import useGetSettingData from "@/components/lib/getSettingData";
@@ -31,6 +32,7 @@ const ProductTable = ({ offerProducts, offer_id }) => {
   // division is DERIVED from the picked district. *Id fields are the
   // geo_locations _id, resolved server-side into a Pathao city_id/zone_id
   // at dispatch time (Phase 5).
+  const [customer_phone, setUserPhone] = useState(); // guests only
   const [division, setDivision] = useState(); // derived
   const [districtId, setDistrictId] = useState();
   const [district, setDistrict] = useState();
@@ -171,6 +173,12 @@ const ProductTable = ({ offerProducts, offer_id }) => {
       new Date().toISOString().split("T")[0] +
       " " +
       new Date().toLocaleTimeString();
+    // Logged-in customers type into a form field, guests into PhoneInput.
+    const phone = normalizeBdPhone(
+      userInfo?.data?.user_phone ? data?.customer_phone : customer_phone,
+    );
+    if (!phone) return toast.error("Phone is required!");
+    if (!isValidPhoneNumber(phone)) return toast.error("Mobile number not valid!");
     if (!district) return toast.error("Please select a City.");
     if (!upazila) return toast.error("Please select an Area.");
 
@@ -187,7 +195,7 @@ const ProductTable = ({ offerProducts, offer_id }) => {
       customer_id: userInfo?.data?._id,
       customer_name: data?.customer_name || userInfo?.data?.user_name,
       // F1.3 — submit one consistent phone format (E.164), symmetric with BE.
-      customer_phone: normalizeBdPhone(data?.customer_phone),
+      customer_phone: phone,
       need_user_create: !userInfo?.data?.user_phone,
       billing_country: "Bangladesh",
       billing_city: district || userInfo?.data?.user_district,
@@ -424,6 +432,8 @@ const ProductTable = ({ offerProducts, offer_id }) => {
                   register={register}
                   userInfo={userInfo}
                   errors={errors}
+                  customer_phone={customer_phone}
+                  setUserPhone={setUserPhone}
                   districts={districtsResp?.data}
                   districtsLoading={districtsLoading}
                   district={district}
