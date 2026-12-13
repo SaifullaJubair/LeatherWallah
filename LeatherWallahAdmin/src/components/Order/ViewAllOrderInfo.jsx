@@ -6,7 +6,7 @@ import { DateFormate } from "../../utils/DateFormate/DateFormate";
 import { useContext, useState } from "react";
 import { toast } from "react-toastify";
 import Swal from "sweetalert2-optimized";
-import { FiRefreshCw, FiExternalLink, FiEdit2, FiX } from "react-icons/fi";
+import { FiRefreshCw, FiExternalLink, FiEdit2 } from "react-icons/fi";
 import {
   FaTruck,
   FaCheckCircle,
@@ -18,6 +18,7 @@ import { AuthContext } from "../../context/AuthProvider";
 import PaymentInfoCard from "./PaymentInfoCard";
 import PrintLabel from "../common/printLabel/PrintLabel";
 import EditOrderLineModal from "./EditOrderLineModal";
+import DeliveryInfoModal from "./DeliveryInfoModal";
 import {
   NEXT_STATUS_OPTIONS,
   ORDER_STATUS_COLOR,
@@ -53,176 +54,6 @@ const PATHAO_STATUS_COLOR = {
 
 // ORDER_STATUS_COLOR / NEXT_STATUS_OPTIONS now live in ./orderStatus.constants
 // so the Order List tables share exactly one copy with this page.
-
-// ── Delivery Info Edit Modal ──────────────────────────────────────────────────
-const DeliveryInfoModal = ({ order, onClose, onSuccess }) => {
-  const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({
-    delivery_name: order?.delivery_name ?? order?.customer_id?.user_name ?? "",
-    delivery_phone: order?.delivery_phone ?? order?.customer_phone ?? "",
-    delivery_alt_phone: order?.delivery_alt_phone ?? "",
-    delivery_address: order?.delivery_address ?? order?.billing_address ?? "",
-    delivery_note: order?.delivery_note ?? "",
-  });
-
-  const handleChange = (e) =>
-    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
-
-  const handleSave = async () => {
-    if (!form.delivery_phone.trim()) {
-      toast.error("Phone number is required");
-      return;
-    }
-    if (!form.delivery_address.trim()) {
-      toast.error("Address is required");
-      return;
-    }
-    try {
-      setSaving(true);
-      const res = await fetch(`${BASE_URL}/order/delivery-info/${order._id}`, {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
-      });
-      const data = await res.json();
-      if (data?.success) {
-        toast.success("Delivery info updated!");
-        onSuccess();
-        onClose();
-      } else {
-        throw new Error(data?.message || "Update failed");
-      }
-    } catch (err) {
-      toast.error(err.message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    // Backdrop
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-md">
-        {/* Modal Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b">
-          <div>
-            <h3 className="font-semibold text-gray-800">Edit Delivery Info</h3>
-            <p className="text-xs text-gray-400 mt-0.5">
-              Invoice: {order?.invoice_id} — এই info courier এ পাঠানো হবে
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition"
-          >
-            <FiX size={18} />
-          </button>
-        </div>
-
-        {/* Form */}
-        <div className="px-5 py-4 space-y-3">
-          <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">
-              Recipient Name
-            </label>
-            <input
-              type="text"
-              name="delivery_name"
-              value={form.delivery_name}
-              onChange={handleChange}
-              placeholder="Customer name"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">
-              Phone <span className="text-red-500">*</span>
-            </label>
-            <input
-              type="text"
-              name="delivery_phone"
-              value={form.delivery_phone}
-              onChange={handleChange}
-              placeholder="01XXXXXXXXX"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">
-              Alternative Phone
-              <span className="text-gray-400 font-normal ml-1">(optional)</span>
-            </label>
-            <input
-              type="text"
-              name="delivery_alt_phone"
-              value={form.delivery_alt_phone}
-              onChange={handleChange}
-              placeholder="01XXXXXXXXX"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">
-              Delivery Address <span className="text-red-500">*</span>
-            </label>
-            <textarea
-              name="delivery_address"
-              value={form.delivery_address}
-              onChange={handleChange}
-              rows={2}
-              placeholder="Full delivery address"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400 resize-none"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-medium text-gray-500 mb-1">
-              Delivery Note
-              <span className="text-gray-400 font-normal ml-1">
-                (optional — courier instruction)
-              </span>
-            </label>
-            <input
-              type="text"
-              name="delivery_note"
-              value={form.delivery_note}
-              onChange={handleChange}
-              placeholder="e.g. Call before delivery"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
-            />
-          </div>
-
-          {/* Info note */}
-          <p className="text-xs text-amber-600 bg-amber-50 border border-amber-100 rounded px-3 py-2">
-            ⚠️ Original order data পরিবর্তন হবে না। Courier এ পাঠানোর সময় এই
-            info use হবে।
-          </p>
-        </div>
-
-        {/* Footer */}
-        <div className="flex justify-end gap-2 px-5 py-4 border-t bg-gray-50 rounded-b-lg">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 text-sm text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-100 transition"
-          >
-            Cancel
-          </button>
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="px-4 py-2 text-sm text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg transition"
-          >
-            {saving ? "Saving..." : "Save Changes"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
 
 // ── Admin Notes Card (Order Unification Phase A) ──────────────────────────────
 // Shows the admin-only internal_note (editable) + read-only cancel/return reason
@@ -604,6 +435,21 @@ const ViewAllOrderInfo = () => {
               </p>
             </div>
           )}
+          {order?.shipping_location !== "Pickup" && (
+            <div>
+              <p className="text-xs text-gray-400 font-medium mb-1">
+                City / Area
+              </p>
+              <p className="text-sm font-medium text-gray-700">
+                {[
+                  order?.geo_district_name || order?.billing_state,
+                  order?.geo_upazila_name || order?.billing_city,
+                ]
+                  .filter(Boolean)
+                  .join(", ") || "—"}
+              </p>
+            </div>
+          )}
           <div className="col-span-2 sm:col-span-2">
             <p className="text-xs text-gray-400 font-medium mb-1">
               Delivery Address
@@ -635,7 +481,13 @@ const ViewAllOrderInfo = () => {
       <PaymentInfoCard order={order} user={user} refetch={refetch} />
 
       {/* ── Order Unification Phase A — admin notes + cancel/return reason ─── */}
-      <AdminNotesCard order={order} refetch={refetch} />
+      {/* key: remount when the server appends an audit line, or the textarea
+          keeps the old text and Save Note would erase that line. */}
+      <AdminNotesCard
+        key={order?.internal_note || ""}
+        order={order}
+        refetch={refetch}
+      />
 
       {/* Steadfast Info */}
       {isSteadfast && (
