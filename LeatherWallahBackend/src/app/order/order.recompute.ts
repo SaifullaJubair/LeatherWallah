@@ -121,6 +121,19 @@ export interface RecomputedOrder {
 }
 
 /**
+ * Inside Dhaka = Dhaka DISTRICT only. Dhaka division also holds Gazipur,
+ * Narayanganj, Faridpur and others, which are charged the outside rate.
+ *
+ * `geo_district_name` is resolved server-side from the picked area.
+ * `billing_state` is the fallback for orders that carry no geo names (they
+ * stored the courier city name there).
+ */
+export const isInsideDhakaZone = (location: any): boolean =>
+  String(location?.geo_district_name || location?.billing_state || "")
+    .trim()
+    .toLowerCase() === "dhaka";
+
+/**
  * M20 — per-line-additive shipping recompute (server-trusted).
  *
  * Why: client-sent shipping_cost was previously trusted. A tampered request
@@ -135,11 +148,9 @@ export interface RecomputedOrder {
  *     (free / flat / qty_threshold) bypass it so admins never get
  *     surprise-discounted.
  *
- * Zone axis (D2 lock): use `requestData.billing_state` (= FE's division name,
- * e.g. "Dhaka" / "Chittagong"). DO NOT use the BE-stored `user_district`
- * field — the controller swap at order.controller.ts:285-286 means stored
- * field names don't match their semantic content. Reading the raw request
- * value sidesteps the legacy swap.
+ * Zone axis: see isInsideDhakaZone. DO NOT use the BE-stored `user_district`
+ * field — the controller swap means stored field names don't match their
+ * semantic content.
  */
 export const recomputeShippingCost = (
   requestData: any,
@@ -153,10 +164,7 @@ export const recomputeShippingCost = (
   // so the rule holds for every caller of the recompute, not just the one.
   if (requestData?.delivery_type === "pickup") return 0;
 
-  // Zone detection — case-insensitive match on division name.
-  const zoneName = String(requestData?.billing_state || "").trim().toLowerCase();
-  const isInsideDhaka = zoneName === "dhaka";
-  const zoneCharge = isInsideDhaka
+  const zoneCharge = isInsideDhakaZone(requestData)
     ? Number(settings?.inside_dhaka_shipping_charge) || 0
     : Number(settings?.outside_dhaka_shipping_charge) || 0;
 

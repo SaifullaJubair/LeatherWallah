@@ -14,7 +14,7 @@ import ProductModel from "../product/product.model";
 import SettingModel from "../setting/setting.model";
 import AdminModel from "../adminRegLog/admin.model";
 import { resolveGeoSnapshotServices } from "../geo/geo.services";
-import { recomputeShippingCost } from "./order.recompute";
+import { isInsideDhakaZone, recomputeShippingCost } from "./order.recompute";
 import { isCourierLockedServer } from "./order.service";
 
 /** Statuses in which the parcel has not left, so money and destination can move. */
@@ -23,14 +23,10 @@ const EDITABLE_STATUSES = ["pending", "on_hold", "confirmed", "processing"];
 const isPickupOrder = (order: any): boolean =>
   order?.shipping_location === "Pickup";
 
-// Same match as recomputeShippingCost: billing_state holds the DIVISION name.
-const isInsideDhaka = (divisionName: any): boolean =>
-  String(divisionName || "").trim().toLowerCase() === "dhaka";
-
-/** The charge checkout would have produced for this order's lines at `division`. */
+/** The charge checkout would have produced for this order's lines in `district`. */
 const defaultChargeFor = async (
   orderId: string,
-  division: string,
+  district: string,
   setting: any,
 ): Promise<number> => {
   const lines: any[] = await OrderProductModel.find({ order_id: orderId })
@@ -44,7 +40,7 @@ const defaultChargeFor = async (
   const byId = new Map(products.map((p) => [String(p._id), p]));
 
   return recomputeShippingCost(
-    { billing_state: division, delivery_type: "delivery" },
+    { geo_district_name: district, delivery_type: "delivery" },
     lines.map((l) => {
       const product = byId.get(String(l.product_id));
       return {
@@ -66,13 +62,13 @@ const quoteLocation = async (order: any, upazilaId: string) => {
   }
 
   const setting: any = await SettingModel.findOne({}).lean();
-  const inside = isInsideDhaka(snapshot.geo_division_name);
+  const inside = isInsideDhakaZone(snapshot);
   const defaultCharge = await defaultChargeFor(
     String(order._id),
-    snapshot.geo_division_name || "",
+    snapshot.geo_district_name || "",
     setting,
   );
-  const zoneChanged = inside !== isInsideDhaka(order.billing_state);
+  const zoneChanged = inside !== isInsideDhakaZone(order);
   const days = inside
     ? setting?.inside_dhaka_shipping_days
     : setting?.outside_dhaka_shipping_days;
