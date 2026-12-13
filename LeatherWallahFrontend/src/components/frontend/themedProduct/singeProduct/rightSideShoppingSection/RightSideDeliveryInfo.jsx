@@ -84,7 +84,6 @@ const RightSideDeliveryInfo = ({
   setIsAccordionOpen,
   customer_phone,
   setUserPhone,
-  setUserPhoneLogin,
 }) => {
   if (loading) {
     return (
@@ -214,8 +213,7 @@ const RightSideDeliveryInfo = ({
                     message: "Please enter a valid number",
                   },
                 })}
-                onChange={() => setUserPhoneLogin(true)}
-                type="number"
+                type="tel"
                 defaultValue={userInfo?.data?.user_phone}
                 placeholder="01XXXXXXXXX"
                 className="themed-input w-full px-3.5 py-3 text-sm rounded-xl border-2 outline-none transition-all"

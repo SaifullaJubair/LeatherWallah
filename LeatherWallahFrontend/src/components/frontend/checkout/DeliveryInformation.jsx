@@ -37,7 +37,6 @@ const DeliveryInformation = ({
   register,
   userInfo,
   errors,
-  setUserPhoneLogin,
   customer_phone,
   setUserPhone,
   // Geo picker — District + Area only, no Division field (owner decision,
@@ -155,7 +154,6 @@ const DeliveryInformation = ({
                     message: "Invalid Bangladeshi phone number",
                   },
                 })}
-                onChange={() => setUserPhoneLogin(true)}
                 type="tel"
                 autoComplete="tel"
                 defaultValue={userInfo?.data?.user_phone}

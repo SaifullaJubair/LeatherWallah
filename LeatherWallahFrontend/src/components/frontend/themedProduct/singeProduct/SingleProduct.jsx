@@ -45,8 +45,6 @@ import {
 import { BASE_URL } from "@/components/utils/baseURL";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import {
-  formatPhoneNumber,
-  isPossiblePhoneNumber,
   isValidPhoneNumber,
 } from "react-phone-number-input";
 import useGetGeoChildren from "@/components/lib/getGeoChildren";
@@ -119,7 +117,11 @@ const SingleProduct = ({ product, theme }) => {
   const [customer_phone, setUserPhone] = useState(
     userInfo?.data?.user_phone?.slice(3, 14),
   );
-  const [userPhoneLogin, setUserPhoneLogin] = useState(false);
+  // Logged-in customers type into a form field, guests into PhoneInput.
+  const getOrderPhone = (data) =>
+    normalizeBdPhone(
+      userInfo?.data?.user_phone ? data?.customer_phone : customer_phone,
+    );
 
   // ✅ InitiateCheckout — phone দিলে একবার fire
   const handlePhoneChangeWithTracking = (value) => {
@@ -525,7 +527,7 @@ const SingleProduct = ({ product, theme }) => {
   // ✅ Order submit — Purchase
   // Shared by both the pre-modal gate and the actual submit, so the two
   // can't drift. Returns true when the form is ready to order.
-  const validateOrderFields = () => {
+  const validateOrderFields = (data) => {
     // Variation axes (size, color, …) must be a CUSTOMER choice, not the
     // silently-seeded first-in-stock combo — see userPickedAxes comment at
     // its declaration. Blocks the order and surfaces both a toast and an
@@ -543,23 +545,16 @@ const SingleProduct = ({ product, theme }) => {
         return false;
       }
     }
-    if (!userPhoneLogin) {
-      if (customer_phone) {
-        if (
-          !formatPhoneNumber(customer_phone) ||
-          !isPossiblePhoneNumber(customer_phone) ||
-          !isValidPhoneNumber(customer_phone)
-        ) {
-          toast.error("Mobile number is not valid!", {
-            position: "top-center",
-            autoClose: 2000,
-          });
-          return false;
-        }
-      }
-    }
-    if (!customer_phone) {
+    const phone = getOrderPhone(data);
+    if (!phone) {
       toast.error("Phone is required!", {
+        position: "top-center",
+        autoClose: 2000,
+      });
+      return false;
+    }
+    if (!isValidPhoneNumber(phone)) {
+      toast.error("Mobile number is not valid!", {
         position: "top-center",
         autoClose: 2000,
       });
@@ -580,13 +575,13 @@ const SingleProduct = ({ product, theme }) => {
   // away, it validates then opens the confirmation modal; the modal's own
   // "Place Order" button is what actually calls handleOrderProduct.
   const onFormSubmit = (data) => {
-    if (!validateOrderFields()) return;
+    if (!validateOrderFields(data)) return;
     setPendingOrderData(data);
     setShowOrderConfirm(true);
   };
 
   const handleOrderProduct = async (data) => {
-    if (!validateOrderFields()) return;
+    if (!validateOrderFields(data)) return;
 
     const today =
       new Date().toISOString().split("T")[0] +
@@ -603,7 +598,7 @@ const SingleProduct = ({ product, theme }) => {
       pending_time: today,
       customer_id: userInfo?.data?._id || null,
       // F1.3 — submit one consistent phone format (E.164), symmetric with BE.
-      customer_phone: normalizeBdPhone(customer_phone || data?.customer_phone),
+      customer_phone: getOrderPhone(data),
       purchase_event_id: purchaseEventId,
       billing_country: "Bangladesh",
       billing_city: district,
@@ -661,7 +656,7 @@ const SingleProduct = ({ product, theme }) => {
           trackPurchase(
             { ...sendData, _id: newOrderId },
             {
-              ph: customer_phone,
+              ph: getOrderPhone(data),
               fn,
               ln,
               em: userInfo?.data?.user_email,
@@ -1418,7 +1413,6 @@ const SingleProduct = ({ product, theme }) => {
                   setIsAccordionOpen={setIsAccordionOpen}
                   customer_phone={customer_phone}
                   setUserPhone={handlePhoneChangeWithTracking}
-                  setUserPhoneLogin={setUserPhoneLogin}
                 />
                 {/* Mobile only — same price breakdown + Confirm Order block,
                     placed right after the form so the buyer fills it in and

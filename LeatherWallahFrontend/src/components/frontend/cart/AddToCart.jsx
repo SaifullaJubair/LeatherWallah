@@ -13,8 +13,6 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "react-toastify";
 import PhoneInput, {
-  formatPhoneNumber,
-  isPossiblePhoneNumber,
   isValidPhoneNumber,
 } from "react-phone-number-input";
 
@@ -108,7 +106,6 @@ const AddToCart = () => {
   const [customer_phone, setUserPhone] = useState(
     userInfo?.data?.user_phone?.slice(3, 14),
   );
-  const [userPhoneLogin, setUserPhoneLogin] = useState(false);
 
   useEffect(() => {
     if (userInfo?.data?.user_phone)
@@ -295,18 +292,18 @@ const AddToCart = () => {
 
   const handleOrderProduct = useCallback(
     async (formData) => {
-      if (!userPhoneLogin && customer_phone) {
-        if (
-          !formatPhoneNumber(customer_phone) ||
-          !isPossiblePhoneNumber(customer_phone) ||
-          !isValidPhoneNumber(customer_phone)
-        ) {
-          toast.error("Mobile number not valid!");
-          return;
-        }
-      }
-      if (!customer_phone) {
+      // Logged-in customers type into a form field, guests into PhoneInput.
+      // F1.3 — normalized to E.164 (symmetric with the backend) BEFORE the
+      // check, which rejects the national "01…" form.
+      const phone = normalizeBdPhone(
+        userInfo?.data?.user_phone ? formData.customer_phone : customer_phone,
+      );
+      if (!phone) {
         toast.error("Phone is required!");
+        return;
+      }
+      if (!isValidPhoneNumber(phone)) {
+        toast.error("Mobile number not valid!");
         return;
       }
       if (!district) {
@@ -323,14 +320,6 @@ const AddToCart = () => {
         const match = document.cookie.match(new RegExp(`(^| )${name}=([^;]+)`));
         return match ? match[2] : "";
       };
-
-      // F1.3 — submit ONE phone format. Logged-in path produced `01XXXXXXXXX`
-      // (user_phone slice), guest PhoneInput produces E.164 `+8801…`. Normalize
-      // both to E.164 here (symmetric with the backend); non-BD numbers pass
-      // through untouched for clone deployments.
-      const normalizedCustomerPhone = normalizeBdPhone(
-        customer_phone || formData.customer_phone,
-      );
 
       // Generated once per checkout attempt — shared by the browser Pixel
       // fire below AND passed to the backend so its server-side CAPI
@@ -354,7 +343,7 @@ const AddToCart = () => {
           new Date().toLocaleTimeString(),
         customer_id: userInfo?.data?._id,
         customer_name: formData.customer_name || userInfo?.data?.user_name,
-        customer_phone: normalizedCustomerPhone,
+        customer_phone: phone,
         billing_country: "Bangladesh",
         billing_city: district || userInfo?.data?.user_district,
         billing_state: division || userInfo?.data?.user_division,
@@ -479,7 +468,6 @@ const AddToCart = () => {
       }
     },
     [
-      userPhoneLogin,
       customer_phone,
       district,
       division,
@@ -583,7 +571,6 @@ const AddToCart = () => {
                   register={register}
                   userInfo={userInfo}
                   errors={errors}
-                  setUserPhoneLogin={setUserPhoneLogin}
                   setUserPhone={handlePhoneChangeWithTracking}
                   customer_phone={customer_phone}
                   districts={districtsResp?.data}
