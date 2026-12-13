@@ -27,13 +27,10 @@
 ---
 
 ## Current handoff pointer
-- **Latest:** session 57 (2026-06-29) — V2 data-layer + API-contract foundation LOCKED; scaffold is the next action.
-- **Full handoff:** global memory `current-status-handoff` (top TL;DR block). Mirror of the session-57 summary
-  also captured at the bottom of this file.
-- **Authoritative V2 docs (repo-tracked, READ FIRST next session):**
-  - `.claude/work/v2-scaffold/PLAN.md` — scaffold steps (Phase 0a–0e) + locked decisions.
-  - `.claude/work/v2-scaffold/DATA_LAYER_AND_STRUCTURE.md` — the data-layer/table/ordering/§9-contract bible.
-  - `docs/_ai/PLATFORM_ARCHITECTURE.md` (master) + V2_ADMIN/FRONTEND_FEATURE_CHECKLIST.md.
+- **Latest (LeatherWallah):** 2026-12-13 — order delivery City/Area + charge edit is LIVE (BE `4024ab2`, Admin `864e4df`); owner's live check pending.
+- **This repo is a live client shop (leatherwallah.com).** Clones are frozen: only what the owner explicitly asks for.
+- **Full memory:** private repo `claude-memory-sync`, folder `leatherwallah/memory` (`git pull` it first).
+- The V2 / FruitSnacks notes further down are history and do not describe this checkout.
 
 ---
 

@@ -1,6 +1,6 @@
 # Geo Location — self-hosted division/district/upazila (replaces live Pathao lookup)
 
-**Status:** PLANNED — not started. Owner approved the direction 2026-10-25, deferred to "next" (not now).
+**Status:** ✅ SHIPPED in this repo (`c19d5c7`, 2026-10-26). The text below is the original plan.
 
 ## Why
 
