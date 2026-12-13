@@ -42,13 +42,26 @@ const SearchBar = ({ className = "" }) => {
   const { data: searchData } = useGetAllProductAndSearchProduct({ page: 1, limit: 8, searchTerm });
   const searchText = useDebounced({ searchQuery: searchValue, delay: 400 });
 
+  // Opening /shop?search=… (shared link, refresh) shows the term in the box.
+  const prefilledRef = useRef("");
+  useEffect(() => {
+    if (window.location.pathname !== "/shop") return;
+    const term = new URLSearchParams(window.location.search).get("search");
+    if (!term) return;
+    prefilledRef.current = term;
+    setSearchValue(term);
+  }, []);
+
+  // The box is also empty on first load; that must not count as "emptied".
+  const hadTextRef = useRef(false);
   useEffect(() => {
     setSearchTerm(searchText);
     if (searchText) {
+      hadTextRef.current = true;
       // Only fire the analytics event on type — no auto-redirect. The user
       // picks a suggestion, presses Enter, or clicks "View all" to navigate.
-      trackSearch(searchText);
-    } else if (pathname === "/shop") {
+      if (searchText !== prefilledRef.current) trackSearch(searchText);
+    } else if (hadTextRef.current && pathname === "/shop") {
       // Box emptied (backspace or clear) while on the shop page → drop the
       // stale ?search param so the full list returns, no Enter/click needed.
       // Never navigates away from home or any other page.
