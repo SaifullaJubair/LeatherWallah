@@ -1,10 +1,11 @@
 import CampaignProduct from "@/components/frontend/campaign/campainProduct/CampaignProduct";
 import { getCampaignProduct } from "@/components/lib/getCampaignProduct";
+import { getSeoConfig } from "@/components/lib/getSeoConfig";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 
 const CampaignProductPage = async ({ params }) => {
-  const id = params?.id;
+  const id = (await params)?.id;
   const data = await getCampaignProduct(id);
 
   if (!data?.data) {
@@ -37,9 +38,11 @@ const CampaignProductPage = async ({ params }) => {
     );
   }
 
+  const { currencySymbol } = await getSeoConfig();
+
   return (
     <div>
-      <CampaignProduct data={data} />
+      <CampaignProduct data={data} currencySymbol={currencySymbol} />
     </div>
   );
 };

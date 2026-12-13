@@ -5,6 +5,9 @@ export async function getCampaignProduct(id) {
     cache: "no-store",
   });
 
+  // A missing or switched-off campaign shows "Campaign Not Found".
+  if (res.status === 404 || res.status === 400) return null;
+
   if (!res.ok) {
     throw new Error("product data fetching error!");
   }

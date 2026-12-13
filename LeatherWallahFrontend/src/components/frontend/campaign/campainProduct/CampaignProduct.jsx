@@ -3,9 +3,30 @@
 import Contain from "@/components/common/Contain";
 import SingleCampaignClockCounter from "../campaignClock/SingleCampaignClockCounter";
 import Link from "next/link";
-import { calculatePrice, lineThroughPrice, productPrice } from "@/utils/helper";
+import { calculatePrice } from "@/utils/helper";
 
-const CampaignProduct = ({ data }) => {
+// The server takes the campaign discount off the regular price, not off the
+// product's own discount price (order.recompute.ts), so the card must too.
+const regularPrice = (item) => {
+  const variation = item?.is_variation ? item?.variations : null;
+  if (Number(variation?.variation_price) > 0) return variation.variation_price;
+  return (
+    Number(item?.product_price || 0) +
+    Number(variation?.variation_price_delta || 0)
+  );
+};
+
+const campaignPrice = (entry) =>
+  Math.max(
+    0,
+    calculatePrice(
+      regularPrice(entry?.campaign_product),
+      entry?.campaign_product_price,
+      entry?.campaign_price_type,
+    ),
+  );
+
+const CampaignProduct = ({ data, currencySymbol }) => {
   // console.log(data?.data?.campaign_products);
 
   return (
@@ -50,33 +71,20 @@ const CampaignProduct = ({ data }) => {
                   />
                 </div>
                 <div className="p-3">
-                  <p className="mt-2 text-text-Lightest">Snack</p>
                   <h4 className="text-text-Lighter text-[16px]">
                     {product?.campaign_product?.product_name}
                   </h4>
                   <div className="flex items-center justify-between space-x-2 mt-2">
                     <div>
                       <span className="text-lg font-semibold">
-                        $
-                        {calculatePrice(
-                          product?.campaign_product?.is_variation &&
-                            product?.campaign_product?.variations
-                            ? product?.campaign_product?.variations
-                                ?.variation_discount_price
-                              ? product?.campaign_product?.variations
-                                  ?.variation_discount_price
-                              : product?.campaign_product?.variations
-                                  ?.variation_price
-                            : product?.campaign_product?.product_discount_price
-                            ? product?.campaign_product?.product_discount_price
-                            : product?.campaign_product?.product_price,
-                          product?.campaign_product_price,
-                          product?.campaign_price_type
-                        )}
+                        {currencySymbol}
+                        {campaignPrice(product)}
                       </span>
-                      {lineThroughPrice(product?.campaign_product) && (
+                      {campaignPrice(product) <
+                        regularPrice(product?.campaign_product) && (
                         <span className="text-sm ml-2 line-through text-gray-400">
-                          $ {lineThroughPrice(product?.campaign_product)}
+                          {currencySymbol}
+                          {regularPrice(product?.campaign_product)}
                         </span>
                       )}
                     </div>
