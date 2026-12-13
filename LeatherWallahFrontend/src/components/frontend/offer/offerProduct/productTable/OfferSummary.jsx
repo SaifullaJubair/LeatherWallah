@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { FaLock, FaTimes } from "react-icons/fa";
 import MiniSpinner from "@/components/shared/loader/MiniSpinner";
+import { isInsideDhaka } from "@/utils/shippingZone";
 
 const OfferSummary = ({
   totalDiscount,
@@ -9,7 +10,7 @@ const OfferSummary = ({
   shippingCharge,
   shopSubtotals,
   shopGrandTotals,
-  division,
+  district,
   loading,
   userInfo,
 }) => {
@@ -19,7 +20,7 @@ const OfferSummary = ({
         <div className="flex justify-between items-center flex-wrap">
           <p className="text-text-Lightest">Location</p>
           <p className="text-text-Lightest">
-            {division == "Dhaka" ? "Inside Dhaka" : "Outside Dhaka"}
+            {isInsideDhaka(district) ? "Inside Dhaka" : "Outside Dhaka"}
           </p>
         </div>
         <hr />

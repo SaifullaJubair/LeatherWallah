@@ -13,6 +13,7 @@ import { toast } from "react-toastify";
 import { BASE_URL } from "@/components/utils/baseURL";
 import CustomLoader from "@/components/shared/loader/CustomLoader";
 import { useRouter } from "next/navigation";
+import { isInsideDhaka } from "@/utils/shippingZone";
 
 const ProductTable = ({ offerProducts, offer_id }) => {
   const {
@@ -30,9 +31,9 @@ const ProductTable = ({ offerProducts, offer_id }) => {
   // division is DERIVED from the picked district. *Id fields are the
   // geo_locations _id, resolved server-side into a Pathao city_id/zone_id
   // at dispatch time (Phase 5).
-  const [division, setDivision] = useState(userInfo?.data?.user_division); // derived
+  const [division, setDivision] = useState(); // derived
   const [districtId, setDistrictId] = useState();
-  const [district, setDistrict] = useState(userInfo?.data?.user_district);
+  const [district, setDistrict] = useState();
   const [upazilaId, setUpazilaId] = useState();
   const [upazila, setUpazila] = useState();
   const [loading, setLoading] = useState(false);
@@ -48,12 +49,6 @@ const ProductTable = ({ offerProducts, offer_id }) => {
     useGetGeoChildren(districtId);
 
   // console.log(offerProducts);
-  useEffect(() => {
-    if (userInfo?.data) {
-      setDivision(userInfo?.data?.user_division);
-      setDistrict(userInfo?.data?.user_district);
-    }
-  }, [userInfo]);
   // Initialize selected variations
   useEffect(() => {
     const initialSelections = {};
@@ -136,7 +131,7 @@ const ProductTable = ({ offerProducts, offer_id }) => {
   };
 
   const shippingCharge =
-    division === "Dhaka"
+    isInsideDhaka(district)
       ? settingData?.data?.[0]?.inside_dhaka_shipping_charge || 0
       : settingData?.data?.[0]?.outside_dhaka_shipping_charge || 0;
 
@@ -205,7 +200,7 @@ const ProductTable = ({ offerProducts, offer_id }) => {
       geo_district_id: districtId || null,
       geo_upazila_id: upazilaId || null,
       shipping_location:
-        division === "Dhaka"
+        isInsideDhaka(district)
           ? ` Inside Dhaka, ${settingData?.data[0]?.inside_dhaka_shipping_days} Days`
           : `Outside Dhaka, ${settingData?.data[0]?.outside_dhaka_shipping_days} Days`,
       sub_total_amount: shopTotal ? shopTotal : 0,
@@ -459,7 +454,7 @@ const ProductTable = ({ offerProducts, offer_id }) => {
               totalDiscount={totalDiscount}
               shippingCharge={shippingCharge}
               shopGrandTotals={shopGrandTotals}
-              division={division}
+              district={district}
               loading={loading}
               userInfo={userInfo}
             />

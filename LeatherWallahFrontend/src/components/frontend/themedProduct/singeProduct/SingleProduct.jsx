@@ -59,6 +59,7 @@ import { BsCart, BsCartCheckFill } from "react-icons/bs";
 
 // ✅ একটাই analytics hook — সব platform
 import useAnalytics from "@/components/analyticsScripts/utils/useAnalytics";
+import { isInsideDhaka } from "@/utils/shippingZone";
 
 const SingleProduct = ({ product, theme }) => {
   useEffect(() => {
@@ -200,7 +201,7 @@ const SingleProduct = ({ product, theme }) => {
   const allowImageDownload = settingData?.data?.[0]?.allow_image_download ?? false;
 
   const shippingCharge =
-    division === "Dhaka"
+    isInsideDhaka(district)
       ? settingData?.data?.[0]?.inside_dhaka_shipping_charge || 0
       : settingData?.data?.[0]?.outside_dhaka_shipping_charge || 0;
 
@@ -611,7 +612,7 @@ const SingleProduct = ({ product, theme }) => {
       user_name: data?.customer_name,
       need_user_create: !userInfo?.data?.user_phone,
       shipping_location:
-        division === "Dhaka"
+        isInsideDhaka(district)
           ? `Inside Dhaka, ${settingData?.data[0]?.inside_dhaka_shipping_days} Days`
           : `Outside Dhaka, ${settingData?.data[0]?.outside_dhaka_shipping_days} Days`,
       sub_total_amount: shopTotal || 0,

@@ -38,6 +38,7 @@ import useGetAllDistricts from "@/components/lib/getAllDistricts";
 
 // ✅ একটাই hook — সব platform
 import useAnalytics from "@/components/analyticsScripts/utils/useAnalytics";
+import { isInsideDhaka } from "@/utils/shippingZone";
 
 export const CART_QUERY_KEY = "/api/v1/product/cart_product";
 
@@ -154,13 +155,9 @@ const AddToCart = () => {
   // fields by default so we never clobber what the buyer already typed.
   // Phone is filled when empty.
   //
-  // ⚠️ Saved addresses (Addresses.jsx) still store division/district by
-  // NAME only, not by geo_locations id. So a saved address can fill the
-  // display name here but cannot supply districtId, which means the
-  // District dropdown below won't show it as "selected" and the customer
-  // must re-pick from the dropdown even though the name is prefilled. Not a
-  // regression — this exact gap already existed before the geo migration
-  // (saved addresses never carried pathao_city_id either).
+  // City/Area are NOT taken from a saved address: it stores names only, no
+  // geo_locations id, and the delivery charge and courier both need the id.
+  // Picking an address clears them so the customer chooses for that address.
   const applySavedAddress = (addr) => {
     if (!addr) return;
     if (addr.recipient_name) setValue("customer_name", addr.recipient_name);
@@ -169,14 +166,11 @@ const AddToCart = () => {
       setUserPhone(phoneStripped);
       setValue("customer_phone", phoneStripped);
     }
-    if (addr.division && addr.division !== division) {
-      setDivision(addr.division);
-      setDistrict(undefined);
-      setDistrictId(undefined);
-      setUpazila(undefined);
-      setUpazilaId(undefined);
-    }
-    if (addr.district) setDistrict(addr.district);
+    setDivision(undefined);
+    setDistrict(undefined);
+    setDistrictId(undefined);
+    setUpazila(undefined);
+    setUpazilaId(undefined);
     if (addr.address_line) setValue("address", addr.address_line);
   };
 
@@ -204,10 +198,10 @@ const AddToCart = () => {
 
   const shippingCharge = useMemo(
     () =>
-      division === "Dhaka"
+      isInsideDhaka(district)
         ? settingData?.data?.[0]?.inside_dhaka_shipping_charge || 0
         : settingData?.data?.[0]?.outside_dhaka_shipping_charge || 0,
-    [division, settingData],
+    [district, settingData],
   );
   // C13 checkout toggles
   const showEmailField = settingData?.data?.[0]?.show_email_field_checkout ?? true;
@@ -366,7 +360,7 @@ const AddToCart = () => {
         billing_state: division || userInfo?.data?.user_division,
         billing_address: formData.address || userInfo?.data?.user_address,
         shipping_location:
-          division === "Dhaka"
+          isInsideDhaka(district)
             ? `Inside Dhaka, ${settingData?.data[0]?.inside_dhaka_shipping_days} Days`
             : `Outside Dhaka, ${settingData?.data[0]?.outside_dhaka_shipping_days} Days`,
         sub_total_amount: shopSubtotals || 0,
@@ -649,7 +643,7 @@ const AddToCart = () => {
                   handleApplyCoupon={handleApplyCoupon}
                   handleRemoveCoupon={handleRemoveCoupon}
                   loading={loading}
-                  division={division}
+                  district={district}
                   enablePromoAtCheckout={enablePromoAtCheckout}
                   minOrderAmount={minOrderAmount}
                 />

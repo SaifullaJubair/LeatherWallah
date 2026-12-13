@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { FiLock, FiX, FiTag, FiChevronRight, FiChevronDown, FiShoppingBag, FiTruck, FiPercent } from "react-icons/fi";
 import MiniSpinner from "@/components/shared/loader/MiniSpinner";
 import useGetSettingData from "@/components/lib/getSettingData";
+import { isInsideDhaka } from "@/utils/shippingZone";
 
 const CartSummary = ({
   totalDiscount,
@@ -19,7 +20,7 @@ const CartSummary = ({
   handleApplyCoupon,
   handleRemoveCoupon,
   handleShowCouponInput,
-  division,
+  district,
   loading,
   enablePromoAtCheckout = true,
   minOrderAmount = 0,
@@ -54,7 +55,7 @@ const CartSummary = ({
               Delivery
             </span>
             <span className="font-medium text-secondary/90">
-              {division === "Dhaka" ? "Inside Dhaka" : division ? "Outside Dhaka" : "—"}
+              {isInsideDhaka(district) ? "Inside Dhaka" : district ? "Outside Dhaka" : "—"}
             </span>
           </div>
 
