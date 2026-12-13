@@ -258,12 +258,15 @@ const CreateOrderPage = () => {
   const totalPages = Math.ceil(totalProducts / perPage);
   const categories = useMemo(() => (categoryData?.data || []).filter((c) => !c.parent_id), [categoryData]);
   const brands = useMemo(() => brandData?.data || [], [brandData]);
-  // Name match, same rule as order.recompute.ts's recomputeShippingCost and
-  // the storefront checkout — NOT a numeric Pathao id. selectedDivisionName
-  // is DERIVED from the picked district's own division_name_en (see the
-  // district <select>'s onChange below), not picked directly.
+  // Same rule as order.recompute.ts and the storefront checkout: inside Dhaka
+  // means the Dhaka DISTRICT, not the division.
   const isInsideDhaka =
-    String(selectedDivisionName || "").trim().toLowerCase() === "dhaka";
+    String(
+      geoDistricts.find((d) => String(d._id) === String(selectedDistrictId))
+        ?.name_en || "",
+    )
+      .trim()
+      .toLowerCase() === "dhaka";
 
   // ── Totals ───────────────────────────────────────────────────────
   // Everything below mirrors the server's recompute (order.recompute.ts) so
@@ -471,8 +474,8 @@ const CreateOrderPage = () => {
       customer_name: customerName,
       customer_phone: customerPhone,
       billing_country: "Bangladesh",
-      // billing_state MUST hold the division name: the server derives the
-      // shipping zone from it (order.recompute.ts) by matching "dhaka".
+      // billing_state is the division name stored on the order. The server
+      // takes the shipping zone from geo_district_id below.
       // selectedDivisionName is DERIVED from the picked district, not
       // picked directly — no Division field any more.
       billing_state: selectedDivisionName || "",
@@ -859,7 +862,7 @@ const CreateOrderPage = () => {
                       setIsWalkIn(t === "walkin");
                       setSelectedCustomer(null);
                       setCustomerQuery("");
-                      setSelectedDivisionId("");
+                      setSelectedDivisionName("");
                       setSelectedDistrictId("");
                       setBillingAddress("");
                     }}
@@ -914,7 +917,7 @@ const CreateOrderPage = () => {
                           onClick={() => {
                             setSelectedCustomer(null);
                             setCustomerQuery("");
-                            setSelectedDivisionId("");
+                            setSelectedDivisionName("");
                             setSelectedDistrictId("");
                             setBillingAddress("");
                           }}

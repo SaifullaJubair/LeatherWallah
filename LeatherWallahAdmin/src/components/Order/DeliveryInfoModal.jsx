@@ -61,8 +61,12 @@ const DeliveryInfoModal = ({ order, onClose, onSuccess }) => {
   const originalDistrict = String(order?.geo_district_id || "");
   const originalUpazila = String(order?.geo_upazila_id || "");
   const originalCharge = Number(order?.shipping_cost) || 0;
+  // The zone is the district (Dhaka district only is inside). billing_state is
+  // the fallback for orders without geo names, same as the backend.
   const originalInside =
-    String(order?.billing_state || "").trim().toLowerCase() === "dhaka";
+    String(order?.geo_district_name || order?.billing_state || "")
+      .trim()
+      .toLowerCase() === "dhaka";
 
   const isPickup = order?.shipping_location === "Pickup";
   const courierLocked = isCourierLocked(order);
