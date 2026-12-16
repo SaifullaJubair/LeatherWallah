@@ -387,11 +387,13 @@ export const forgotPasswordAdmin: RequestHandler = async (req, res, next) => {
 
     let admin: any;
     if (channel === "email") {
-      if (!admin_email) throw new ApiError(400, "Email required!");
+      if (!admin_email || typeof admin_email !== "string")
+        throw new ApiError(400, "Email required!");
       admin = await AdminModel.findOne({ admin_email });
       if (!admin) throw new ApiError(404, "No admin account found with this email.");
     } else {
-      if (!admin_phone) throw new ApiError(400, "Phone required!");
+      if (!admin_phone || typeof admin_phone !== "string")
+        throw new ApiError(400, "Phone required!");
       admin = await AdminModel.findOne({ admin_phone });
       if (!admin) throw new ApiError(404, "Admin not found!");
     }
@@ -408,14 +410,14 @@ export const forgotPasswordAdmin: RequestHandler = async (req, res, next) => {
     const otp = generateOtp();
     const otpFields = await buildOtpFields(otp);
 
-    const lookupKey = channel === "email" ? { admin_email } : { admin_phone: admin.admin_phone };
+    const lookupKey = { _id: admin._id };
     const otpSave = await AdminModel.updateOne(lookupKey, otpFields, { runValidators: true });
     if (otpSave?.modifiedCount === 0) {
       throw new ApiError(500, "Could not save OTP. Please try again.");
     }
 
     if (channel === "email") {
-      const sent = await SendEmailOTP(otp, admin_email, admin?.admin_name);
+      const sent = await SendEmailOTP(otp, admin.admin_email, admin?.admin_name);
       if (!sent) throw new ApiError(503, "Email could not be sent. Check email settings or use phone OTP.");
       return sendResponse(res, { statusCode: httpStatus.OK, success: true, message: "OTP sent to your email." });
     } else {
@@ -438,17 +440,17 @@ export const resetPasswordAdmin: RequestHandler = async (req, res, next) => {
     }
 
     let admin: any;
-    let lookupKey: Record<string, string>;
     if (channel === "email") {
-      if (!admin_email) throw new ApiError(400, "Email required!");
+      if (!admin_email || typeof admin_email !== "string")
+        throw new ApiError(400, "Email required!");
       admin = await AdminModel.findOne({ admin_email });
-      lookupKey = { admin_email };
     } else {
-      if (!admin_phone) throw new ApiError(400, "Phone required!");
+      if (!admin_phone || typeof admin_phone !== "string")
+        throw new ApiError(400, "Phone required!");
       admin = await AdminModel.findOne({ admin_phone });
-      lookupKey = { admin_phone };
     }
     if (!admin) throw new ApiError(404, "Admin not found!");
+    const lookupKey = { _id: admin._id };
 
     if (admin?.otp_expires_at && new Date() > new Date(admin.otp_expires_at)) {
       throw new ApiError(400, "OTP has expired. Please request a new one.");
