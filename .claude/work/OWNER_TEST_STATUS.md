@@ -55,6 +55,7 @@
 | Sprint 2 — D15 Wishlist BE wire-up | ✅ Shipped session 25 | ⏸ PENDING |
 | Sprint 2 — 11β Coupon BOGO wire-up | ✅ Shipped session 25 | ⏸ PENDING |
 | Sprint 2 — H Auth hardening (Admin ForgotPassword + 3 BE fixes) | ✅ Shipped session 25 | ⏸ PENDING |
+| LeatherWallah OTP fix (per-account limits, SMS-failure message, 6-digit boxes) | ✅ Shipped 2026-12-28 (BE+FE `dcc9935`) | ✅ Owner: real OTP received, password reset. ⏸ order-confirm SMS not seen yet |
 | Sprint 2 — C13 Storefront Behaviour toggles (13 toggles, all 3 apps) | ✅ Shipped session 26 | ⏸ PENDING |
 | Sprint 2 — E20 Dashboard auth gate + widgets + compound index | ✅ Shipped session 27 | ⏸ PENDING |
 | Sprint 2 — D18 Admin Create Order POS | ✅ Shipped session 28 | ⏸ PENDING |
