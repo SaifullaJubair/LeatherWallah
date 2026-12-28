@@ -15,59 +15,7 @@ import {
   FiCheckCircle,
   FiShield,
 } from "react-icons/fi";
-
-// ── OTP Input — 4 boxes ────────────────────────────────────────────────────────
-const OTPInput = ({ value, onChange }) => {
-  const digits = value.split("").concat(Array(4).fill("")).slice(0, 4);
-
-  const handleChange = (index, val) => {
-    if (!/^\d*$/.test(val)) return;
-    const newDigits = [...digits];
-    newDigits[index] = val.slice(-1);
-    onChange(newDigits.join(""));
-    if (val && index < 3) {
-      document.getElementById(`otpInput-${index + 1}`)?.focus();
-    }
-  };
-
-  const handleKeyDown = (index, e) => {
-    if (e.key === "Backspace" && !digits[index] && index > 0) {
-      document.getElementById(`otpInput-${index - 1}`)?.focus();
-    }
-  };
-
-  const handlePaste = (e) => {
-    e.preventDefault();
-    const pasted = e.clipboardData
-      .getData("text")
-      .replace(/\D/g, "")
-      .slice(0, 4);
-    onChange(pasted.padEnd(4, "").slice(0, 4));
-  };
-
-  return (
-    <div className="flex gap-3 justify-center">
-      {digits.map((digit, index) => (
-        <input
-          key={index}
-          id={`otpInput-${index}`}
-          type="text"
-          inputMode="numeric"
-          maxLength={1}
-          value={digit}
-          onChange={(e) => handleChange(index, e.target.value)}
-          onKeyDown={(e) => handleKeyDown(index, e)}
-          onPaste={handlePaste}
-          className={`w-12 h-12 text-center text-lg font-bold border-2 rounded-lg outline-none transition-all ${
-            digit
-              ? "border-primary bg-primary/5 text-primary"
-              : "border-gray-200 focus:border-primary"
-          }`}
-        />
-      ))}
-    </div>
-  );
-};
+import OTPInput, { OTP_LENGTH } from "../OTPInput";
 
 // ── Main Component ─────────────────────────────────────────────────────────────
 const ChangePassword = () => {
@@ -115,8 +63,8 @@ const ChangePassword = () => {
 
   const handleVerify = async (data) => {
     try {
-      if (otp.length !== 4) {
-        toast.error("Please enter the 4-digit OTP", {
+      if (otp.length !== OTP_LENGTH) {
+        toast.error("Please enter the 6-digit OTP", {
           position: "top-center",
           autoClose: 2000,
         });
@@ -272,7 +220,7 @@ const ChangePassword = () => {
             {/* Submit */}
             <button
               type="submit"
-              disabled={isLoading || otp.length !== 4}
+              disabled={isLoading || otp.length !== OTP_LENGTH}
               className="w-full py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               {isLoading ? (

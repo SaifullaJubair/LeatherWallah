@@ -4,7 +4,7 @@ import { getSmsConfig } from "../app/setting/setting.services";
 require("dotenv").config();
 
 export const SendPhoneOTP = async (
-  otp: number,
+  otp: string,
   number: string,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   user_name: string,
@@ -21,7 +21,8 @@ export const SendPhoneOTP = async (
     }
 
     // BulkSMS BD format — OTP message
-    const message = `Leather Wallah: Your OTP is ${otp}. Valid for 10 mins. For security, do not share this code with anyone.`;
+    // BulkSMS BD asks for exactly this opening: "Your {Brand} OTP is XXXX".
+    const message = `Your Leather Wallah OTP is ${otp}. Valid for 10 mins. For security, do not share this code with anyone.`;
     // number format: 8801XXXXXXXXX
     const formattedNumber = number.startsWith("+")
       ? number.replace("+", "")
@@ -39,13 +40,20 @@ export const SendPhoneOTP = async (
         senderid: cfg.senderId,
         message: message,
       },
+      timeout: 15000,
     });
 
     // BulkSMS success code = 202
     if (response?.data?.response_code === 202) {
       return true;
     } else {
-      console.error("BulkSMS error:", response?.data);
+      // The provider repeats the API key inside its error text.
+      console.error("BulkSMS error:", {
+        response_code: response?.data?.response_code,
+        error_message: String(response?.data?.error_message ?? "")
+          .split(cfg.apiKey)
+          .join("[key]"),
+      });
       return false;
     }
   } catch (error: any) {

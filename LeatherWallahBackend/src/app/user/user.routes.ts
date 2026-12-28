@@ -26,8 +26,7 @@ import { verifyUserToken } from "../../middlewares/verify.user.token";
 // F002: per-IP rate limits on public auth/OTP surface.
 import {
   authLimiter,
-  otpSendHourlyLimiter,
-  otpSendDailyLimiter,
+  otpSendLimiters,
   signupLimiter,
 } from "../../middlewares/rate.limit";
 const router = express.Router();
@@ -50,10 +49,10 @@ router.route("/login").post(authLimiter, postLogUser);
 router.route("/refresh").post(refreshUser);
 router.route("/logout").post(logoutUserOwn);
 
-// forgot password (triggers SMS — dual cap: 5/hour AND 30/day)
+// forgot password (triggers SMS — caps in rate.limit.ts)
 router
   .route("/forgetPassword")
-  .post(otpSendHourlyLimiter, otpSendDailyLimiter, postForgotPasswordUser);
+  .post(otpSendLimiters, postForgotPasswordUser);
 
 // check user phone
 router.route("/check_phone").get(checkUserPhone);
@@ -61,10 +60,10 @@ router.route("/check_phone").get(checkUserPhone);
 // verify User OTP (brute-force target)
 router.route("/verifyOTP").post(authLimiter, verifyUserOTP);
 
-// update User OTP and resend otp (triggers SMS — dual cap: 5/hour AND 30/day)
+// update User OTP and resend otp (triggers SMS — caps in rate.limit.ts)
 router
   .route("/resend_otp")
-  .post(otpSendHourlyLimiter, otpSendDailyLimiter, postUserResendCode);
+  .post(otpSendLimiters, postUserResendCode);
 
 // set new password (brute-force target — guess OTP-validated session)
 router

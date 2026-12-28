@@ -378,7 +378,14 @@ export const logoutAdmin: RequestHandler = (req, res, next) => {
 // Both channels share the same OTP fields in the admin doc.
 export const forgotPasswordAdmin: RequestHandler = async (req, res, next) => {
   try {
-    const { generateOtp, buildOtpFields, isWithinSendCooldown, secondsUntilCooldownEnds } =
+    const {
+      generateOtp,
+      claimOtpSend,
+      isWithinSendCooldown,
+      secondsUntilCooldownEnds,
+      OTP_COOLDOWN_MESSAGE,
+      OTP_SMS_FAILED_MESSAGE,
+    } =
       require("../../utils/auth.otp");
     const { SendPhoneOTP } = require("../../middlewares/send.otp.phone");
     const { SendEmailOTP } = require("../../middlewares/send.otp.email");
@@ -408,20 +415,16 @@ export const forgotPasswordAdmin: RequestHandler = async (req, res, next) => {
     }
 
     const otp = generateOtp();
-    const otpFields = await buildOtpFields(otp);
-
-    const lookupKey = { _id: admin._id };
-    const otpSave = await AdminModel.updateOne(lookupKey, otpFields, { runValidators: true });
-    if (otpSave?.modifiedCount === 0) {
-      throw new ApiError(500, "Could not save OTP. Please try again.");
-    }
+    if (!(await claimOtpSend(AdminModel, admin._id, otp)))
+      throw new ApiError(429, OTP_COOLDOWN_MESSAGE);
 
     if (channel === "email") {
       const sent = await SendEmailOTP(otp, admin.admin_email, admin?.admin_name);
       if (!sent) throw new ApiError(503, "Email could not be sent. Check email settings or use phone OTP.");
       return sendResponse(res, { statusCode: httpStatus.OK, success: true, message: "OTP sent to your email." });
     } else {
-      await SendPhoneOTP(otp, admin.admin_phone, admin?.admin_name);
+      const sent = await SendPhoneOTP(otp, admin.admin_phone, admin?.admin_name);
+      if (!sent) throw new ApiError(503, OTP_SMS_FAILED_MESSAGE);
       return sendResponse(res, { statusCode: httpStatus.OK, success: true, message: "OTP sent to your phone." });
     }
   } catch (error) {

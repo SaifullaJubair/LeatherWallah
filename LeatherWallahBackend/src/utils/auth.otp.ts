@@ -15,6 +15,8 @@
  * flight don't break the rollout.
  */
 
+import { randomInt } from "crypto";
+
 const bcrypt = require("bcryptjs");
 
 export const OTP_LENGTH = 6;
@@ -26,7 +28,7 @@ export const OTP_MAX_ATTEMPTS = 5;
 export const generateOtp = (): string => {
   let s = "";
   for (let i = 0; i < OTP_LENGTH; i++) {
-    s += Math.floor(Math.random() * 10).toString();
+    s += randomInt(10).toString();
   }
   return s;
 };
@@ -79,6 +81,38 @@ export const buildOtpFields = async (otp: string) => ({
   otp_sent_at: new Date(),
   otp_attempts: 0,
 });
+
+/**
+ * Store a new OTP and start the cool-down in one atomic write, BEFORE the send.
+ * Two requests arriving together would both pass `isWithinSendCooldown`; here
+ * only one matches, so only one SMS leaves. Returns false for the other.
+ * The cool-down also stands when the send then fails, which keeps retries
+ * against a broken provider to one a minute per account.
+ */
+export const claimOtpSend = async (
+  model: any,
+  _id: any,
+  otp: string,
+): Promise<boolean> => {
+  const fields = await buildOtpFields(otp);
+  const claimed = await model.updateOne(
+    {
+      _id,
+      $or: [
+        { otp_sent_at: null },
+        { otp_sent_at: { $lte: new Date(Date.now() - OTP_RESEND_COOLDOWN_MS) } },
+      ],
+    },
+    { $set: fields },
+    { runValidators: true },
+  );
+  return claimed?.modifiedCount === 1;
+};
+
+export const OTP_COOLDOWN_MESSAGE =
+  "An OTP was just requested. Please wait a minute before trying again.";
+export const OTP_SMS_FAILED_MESSAGE =
+  "We could not send the SMS right now. Please try again in a minute.";
 
 /** Convenience — the unset block a successful-verify flow should write. */
 export const otpClearFields = () => ({

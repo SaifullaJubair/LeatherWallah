@@ -107,7 +107,7 @@ const ForgetPasswordForm = () => {
         reset();
       } else {
         toast.error(res?.error?.data?.message || "Something went wrong", {
-          autoClose: 1000,
+          autoClose: 5000,
         });
       }
     } catch (error) {

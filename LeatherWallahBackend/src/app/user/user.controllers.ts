@@ -27,12 +27,14 @@ import {
 } from "../../utils/auth.tokens";
 import {
   generateOtp,
-  buildOtpFields,
+  claimOtpSend,
   verifyOtp,
   isWithinSendCooldown,
   secondsUntilCooldownEnds,
   otpClearFields,
   OTP_MAX_ATTEMPTS,
+  OTP_COOLDOWN_MESSAGE,
+  OTP_SMS_FAILED_MESSAGE,
 } from "../../utils/auth.otp";
 import { normalizeBdPhone } from "../../utils/phone";
 const bcrypt = require("bcryptjs");
@@ -280,7 +282,7 @@ export const verifyUserOTP: RequestHandler = async (req, res, next) => {
   try {
     const { user_phone, user_otp } = req.body;
 
-    if (!user_phone || !user_otp) {
+    if (!user_phone || !user_otp || typeof user_phone !== "string") {
       throw new ApiError(400, "Phone and OTP required!");
     }
 
@@ -316,39 +318,37 @@ export const verifyUserOTP: RequestHandler = async (req, res, next) => {
     next(error);
   }
 };
+// Shared by resend and forgot-password. Throws unless the SMS really went out,
+// so the customer is never told to wait for a code that is not coming.
+const sendUserOtp = async (user: any): Promise<void> => {
+  if (isWithinSendCooldown(user.otp_sent_at)) {
+    const wait = secondsUntilCooldownEnds(user.otp_sent_at);
+    throw new ApiError(429, `Please wait ${wait}s before requesting another OTP.`);
+  }
+  const otp = generateOtp();
+  if (!(await claimOtpSend(UserModel, user._id, otp)))
+    throw new ApiError(429, OTP_COOLDOWN_MESSAGE);
+  if (!(await SendPhoneOTP(otp, user.user_phone, user.user_name)))
+    throw new ApiError(503, OTP_SMS_FAILED_MESSAGE);
+};
+
 // ── Resend OTP (Phase D: 6-digit, hashed, rate-limited) ───────────────────────
 export const postUserResendCode: RequestHandler = async (req, res, next) => {
   try {
-    const { user_phone, user_name } = req.body;
-    if (!user_phone) throw new ApiError(400, "Phone required!");
+    const { user_phone } = req.body;
+    if (!user_phone || typeof user_phone !== "string")
+      throw new ApiError(400, "Phone required!");
 
     const user: any = await UserModel.findOne({ user_phone });
     if (!user) throw new ApiError(404, "User not found!");
 
-    if (isWithinSendCooldown(user.otp_sent_at)) {
-      const wait = secondsUntilCooldownEnds(user.otp_sent_at);
-      throw new ApiError(429, `Please wait ${wait}s before requesting another OTP.`);
-    }
+    await sendUserOtp(user);
 
-    const otp = generateOtp();
-    const otpFields = await buildOtpFields(otp);
-
-    const updateOTP = await UserModel.updateOne(
-      { user_phone },
-      otpFields,
-      { runValidators: true },
-    );
-
-    if (updateOTP?.modifiedCount > 0) {
-      await SendPhoneOTP(otp as any, user_phone, user_name);
-      return sendResponse(res, {
-        statusCode: httpStatus.OK,
-        success: true,
-        message: "New OTP sent!",
-      });
-    } else {
-      throw new ApiError(400, "Something went wrong!");
-    }
+    return sendResponse(res, {
+      statusCode: httpStatus.OK,
+      success: true,
+      message: "New OTP sent!",
+    });
   } catch (error) {
     next(error);
   }
@@ -362,36 +362,20 @@ export const postForgotPasswordUser: RequestHandler = async (
 ) => {
   try {
     const { user_phone } = req.body;
+    if (!user_phone || typeof user_phone !== "string")
+      throw new ApiError(400, "Phone required!");
 
     const findUser: any = await UserModel.findOne({ user_phone });
     if (!findUser) throw new ApiError(400, "Customer not found!");
 
-    if (isWithinSendCooldown(findUser.otp_sent_at)) {
-      const wait = secondsUntilCooldownEnds(findUser.otp_sent_at);
-      throw new ApiError(429, `Please wait ${wait}s before requesting another OTP.`);
-    }
+    await sendUserOtp(findUser);
 
-    const otp = generateOtp();
-    const otpFields = await buildOtpFields(otp);
-
-    await SendPhoneOTP(otp as any, user_phone, findUser?.user_name);
-
-    const forgetOTPSave = await UserModel.updateOne(
-      { user_phone },
-      otpFields,
-      { runValidators: true },
-    );
-
-    if (forgetOTPSave?.modifiedCount > 0) {
-      return sendResponse(res, {
-        statusCode: httpStatus.OK,
-        success: true,
-        message: "OTP sent to your phone!",
-        data: { user_name: findUser?.user_name },
-      });
-    } else {
-      throw new ApiError(400, "Something went wrong!");
-    }
+    return sendResponse(res, {
+      statusCode: httpStatus.OK,
+      success: true,
+      message: "OTP sent to your phone!",
+      data: { user_name: findUser?.user_name },
+    });
   } catch (error) {
     next(error);
   }
@@ -402,6 +386,8 @@ export const updateforgotPasswordUsersChangeNewPassword: RequestHandler =
   async (req, res, next) => {
     try {
       const { user_phone, user_otp, user_password } = req.body;
+      if (!user_phone || typeof user_phone !== "string")
+        throw new ApiError(400, "Phone required!");
 
       const findUser: any = await UserModel.findOne({ user_phone });
       if (!findUser) throw new ApiError(400, "User not found");

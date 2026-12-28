@@ -21,56 +21,7 @@ import {
   FiArrowRight,
 } from "react-icons/fi";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-
-// ─── OTP Input ────────────────────────────────────────────────────────────────
-const OTPInput = ({ value, onChange, disabled }) => {
-  const digits = (value || "").split("").concat(Array(4).fill("")).slice(0, 4);
-
-  const handleChange = (index, val) => {
-    if (!/^\d*$/.test(val)) return;
-    const next = [...digits];
-    next[index] = val.slice(-1);
-    onChange(next.join(""));
-    if (val && index < 3)
-      document.getElementById(`acct-otp-${index + 1}`)?.focus();
-  };
-
-  const handleKeyDown = (index, e) => {
-    if (e.key === "Backspace" && !digits[index] && index > 0)
-      document.getElementById(`acct-otp-${index - 1}`)?.focus();
-  };
-
-  const handlePaste = (e) => {
-    e.preventDefault();
-    const pasted = e.clipboardData
-      .getData("text")
-      .replace(/\D/g, "")
-      .slice(0, 4);
-    onChange(pasted.padEnd(4, "").slice(0, 4));
-    if (pasted.length >= 4) document.getElementById(`acct-otp-3`)?.focus();
-  };
-
-  return (
-    <div className="flex gap-2 justify-center">
-      {digits.map((digit, i) => (
-        <input
-          key={i}
-          id={`acct-otp-${i}`}
-          type="text"
-          inputMode="numeric"
-          maxLength={1}
-          value={digit}
-          disabled={disabled}
-          onChange={(e) => handleChange(i, e.target.value)}
-          onKeyDown={(e) => handleKeyDown(i, e)}
-          onPaste={handlePaste}
-          className={`w-11 h-11 sm:w-13 sm:h-13 text-center text-base font-bold border-2 rounded-xl outline-none transition-all duration-200 disabled:opacity-50
-            ${digit ? "border-primary bg-primary/5 text-primary scale-105" : "border-gray-200 focus:border-primary focus:bg-gray-50"}`}
-        />
-      ))}
-    </div>
-  );
-};
+import OTPInput, { OTP_LENGTH } from "../OTPInput";
 
 // ─── Step Indicator ───────────────────────────────────────────────────────────
 const StepIndicator = ({ steps, current }) => (
@@ -263,8 +214,8 @@ const AccountModal = ({
   };
 
   const handleSetPassword = async (data) => {
-    if (otp.length !== 4) {
-      toast.error("Enter the 4-digit OTP");
+    if (otp.length !== OTP_LENGTH) {
+      toast.error("Enter the 6-digit OTP");
       return;
     }
     setLoading(true);
@@ -422,7 +373,7 @@ const AccountModal = ({
                 <p className="text-xs text-center text-gray-500 mb-3">
                   {loading && !otpSent
                     ? "Sending OTP..."
-                    : "Enter the 4-digit code sent to your phone"}
+                    : "Enter the 6-digit code sent to your phone"}
                 </p>
                 <OTPInput
                   value={otp}
@@ -442,8 +393,8 @@ const AccountModal = ({
               </div>
               <button
                 onClick={async () => {
-                  if (otp.length !== 4) {
-                    toast.error("Enter 4-digit OTP");
+                  if (otp.length !== OTP_LENGTH) {
+                    toast.error("Enter 6-digit OTP");
                     return;
                   }
                   // ✅ Backend এ OTP verify করো আগে
@@ -469,7 +420,7 @@ const AccountModal = ({
                     setLoading(false);
                   }
                 }}
-                disabled={loading || otp.length !== 4}
+                disabled={loading || otp.length !== OTP_LENGTH}
                 className="w-full py-2.5 bg-primary text-white text-sm font-semibold rounded-xl hover:bg-primary/90 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
                 {loading ? (

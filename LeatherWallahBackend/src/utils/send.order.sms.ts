@@ -53,12 +53,16 @@ const sendSMS = async (phone: string, message: string): Promise<void> => {
     if (code !== 202) {
       console.error("Order SMS rejected by provider:", {
         response_code: code,
-        error_message: response?.data?.error_message,
+        // The provider repeats the API key inside its error text.
+        error_message: String(response?.data?.error_message ?? "")
+          .split(cfg.apiKey)
+          .join("[key]"),
         invoice_hint: message.split("\n")[1],
       });
     }
-  } catch (err) {
-    console.error("SMS send failed:", err);
+  } catch (err: any) {
+    // Message only: the full axios error carries the request, API key included.
+    console.error("SMS send failed:", err?.message);
   }
 };
 

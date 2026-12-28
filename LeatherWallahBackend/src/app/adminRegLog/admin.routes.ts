@@ -15,8 +15,7 @@ import { verifyToken } from "../../middlewares/verify.token";
 // F002: per-IP rate limits on public auth surface.
 import {
   authLimiter,
-  otpSendHourlyLimiter,
-  otpSendDailyLimiter,
+  otpSendLimiters,
 } from "../../middlewares/rate.limit";
 const router = express.Router();
 
@@ -35,10 +34,10 @@ router.route("/login").post(authLimiter, postLogAdmin).patch(updateAdmin);
 router.route("/refresh").post(refreshAdmin);
 router.route("/logout").post(logoutAdmin);
 
-// Phase D: admin self password-reset (sends OTP — dual cap: 5/hour AND 30/day)
+// Phase D: admin self password-reset (sends OTP — caps in rate.limit.ts)
 router
   .route("/forgot-password")
-  .post(otpSendHourlyLimiter, otpSendDailyLimiter, forgotPasswordAdmin);
+  .post(otpSendLimiters, forgotPasswordAdmin);
 router.route("/reset-password").post(authLimiter, resetPasswordAdmin);
 
 // get all dashboard admin

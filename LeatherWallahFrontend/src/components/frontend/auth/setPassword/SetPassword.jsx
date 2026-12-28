@@ -21,52 +21,7 @@ import {
 import { HiOutlineDeviceMobile } from "react-icons/hi";
 import PhoneInput, { isValidPhoneNumber } from "react-phone-number-input";
 import "react-phone-number-input/style.css";
-
-// ── OTP Input ──────────────────────────────────────────────────────────────────
-const OTPInput = ({ value, onChange, disabled }) => {
-  const digits = (value || "").split("").concat(Array(4).fill("")).slice(0, 4);
-  const handleChange = (i, val) => {
-    if (!/^\d*$/.test(val)) return;
-    const next = [...digits];
-    next[i] = val.slice(-1);
-    onChange(next.join(""));
-    if (val && i < 3) document.getElementById(`sp-otp-${i + 1}`)?.focus();
-  };
-  const handleKeyDown = (i, e) => {
-    if (e.key === "Backspace" && !digits[i] && i > 0)
-      document.getElementById(`sp-otp-${i - 1}`)?.focus();
-  };
-  const handlePaste = (e) => {
-    e.preventDefault();
-    const p = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 4);
-    onChange(p.padEnd(4, "").slice(0, 4));
-    setTimeout(() => document.getElementById(`sp-otp-3`)?.focus(), 0);
-  };
-  return (
-    <div className="flex gap-3 justify-center">
-      {digits.map((d, i) => (
-        <input
-          key={i}
-          id={`sp-otp-${i}`}
-          type="text"
-          inputMode="numeric"
-          maxLength={1}
-          value={d}
-          disabled={disabled}
-          onChange={(e) => handleChange(i, e.target.value)}
-          onKeyDown={(e) => handleKeyDown(i, e)}
-          onPaste={handlePaste}
-          className={`w-14 h-14 text-center text-xl font-bold border-2 rounded-2xl outline-none transition-all duration-200 disabled:opacity-40
-            ${
-              d
-                ? "border-primary bg-primary/8 text-primary shadow-sm shadow-primary/20"
-                : "border-gray-200 bg-white focus:border-primary focus:shadow-sm focus:shadow-primary/10"
-            }`}
-        />
-      ))}
-    </div>
-  );
-};
+import OTPInput, { OTP_LENGTH } from "../OTPInput";
 
 // ── Step Bar ───────────────────────────────────────────────────────────────────
 const StepBar = ({ step, steps }) => (
@@ -156,7 +111,7 @@ const LeftPanel = ({ step }) => {
     {
       icon: "✏️",
       title: "Enter the Code",
-      desc: "Enter the 4-digit OTP code sent to your phone here.",
+      desc: "Enter the 6-digit OTP code sent to your phone here.",
     },
     {
       icon: "🛡️",
@@ -331,8 +286,8 @@ const SetPasswordContent = () => {
 
   // ── Step 2: Verify OTP ─────────────────────────────────────────────────────
   const handleVerifyOTP = async () => {
-    if (otp.length !== 4) {
-      toast.error("Enter the 4-digit OTP");
+    if (otp.length !== OTP_LENGTH) {
+      toast.error("Enter the 6-digit OTP");
       return;
     }
     setLoading(true);
@@ -604,7 +559,7 @@ const SetPasswordContent = () => {
                           Verify OTP
                         </h3>
                         <p className="text-gray-500 text-sm">
-                          Enter the 4-digit code sent to your phone
+                          Enter the 6-digit code sent to your phone
                         </p>
                       </div>
                       <OTPInput
@@ -626,7 +581,7 @@ const SetPasswordContent = () => {
                       </div>
                       <button
                         onClick={handleVerifyOTP}
-                        disabled={loading || otp.length !== 4}
+                        disabled={loading || otp.length !== OTP_LENGTH}
                         className="w-full py-3.5 bg-primary text-white font-semibold rounded-2xl hover:bg-primary/90 active:scale-[0.98] transition-all disabled:opacity-50 flex items-center justify-center gap-2 shadow-lg shadow-primary/20"
                       >
                         {loading ? (
