@@ -27,7 +27,7 @@
 ---
 
 ## Current handoff pointer
-- **Latest (LeatherWallah):** 2026-12-13 — order delivery City/Area + charge edit is LIVE (BE `4024ab2`, Admin `864e4df`); owner's live check pending.
+- **Latest (LeatherWallah):** 2026-12-28 — zone, phone, offer, campaign and search fixes are LIVE (`583a3e7`…`8cc26ce`); next: check the SMS key on the live server, which needs the PC's public key added from the laptop (steps in the sync repo, `lw-pc-ssh-access-plan`).
 - **This repo is a live client shop (leatherwallah.com).** Clones are frozen: only what the owner explicitly asks for.
 - **Full memory:** private repo `claude-memory-sync`, folder `leatherwallah/memory` (`git pull` it first).
 - The V2 / FruitSnacks notes further down are history and do not describe this checkout.
